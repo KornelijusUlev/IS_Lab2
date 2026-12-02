@@ -1,0 +1,84 @@
+clear; clc; close all;
+
+%% Data
+g = linspace(0, 1, 11);
+[X1, X2] = meshgrid(g, g);
+X = [X1(:)'; X2(:)'];
+D = 0.5 + 0.25*sin(2*pi*X(1,:)).*cos(pi*X(2,:));
+N = size(X, 2);
+
+%% Network parameters
+rng(1);
+nIn = 2;
+nH  = 12;
+eta = 0.1;
+maxIterations = 20000;
+targetMSE = 1e-4;
+
+W1 = randn(nH, nIn);
+b1 = randn(nH, 1);
+w2 = 0.5*randn(1, nH);
+b2 = 0;
+
+%% Training (Backpropagation)
+mseHist = zeros(maxIterations,1);
+for iteration = 1:maxIterations
+    for n = randperm(N)
+        xn = X(:,n);
+
+        v1 = W1*xn + b1;
+        y1 = tanh(v1);
+        v2 = w2*y1 + b2;
+        y  = v2;
+
+        e = D(n) - y;
+
+        delta2 = e;
+        delta1 = (1 - y1.^2) .* (w2' * delta2);
+
+        w2 = w2 + eta * delta2 * y1';
+        b2 = b2 + eta * delta2;
+        W1 = W1 + eta * delta1 * xn';
+        b1 = b1 + eta * delta1;
+    end
+
+    Y = w2*tanh(W1*X + b1*ones(1,N)) + b2;
+    mseHist(iteration) = mean((D - Y).^2);
+    if mseHist(iteration) < targetMSE
+        break;
+    end
+end
+mseHist = mseHist(1:iteration);
+fprintf('Training finished after %d iterations, MSE = %.2e\n', iteration, mseHist(end));
+
+%% Testing
+gt = linspace(0, 1, 41);
+[T1, T2] = meshgrid(gt, gt);
+XT = [T1(:)'; T2(:)'];
+YT = w2*tanh(W1*XT + b1*ones(1,size(XT,2))) + b2;
+YT = reshape(YT, size(T1));
+DT = 0.5 + 0.25*sin(2*pi*T1).*cos(pi*T2);
+fprintf('Test MSE = %.2e\n', mean((DT(:) - YT(:)).^2));
+
+%% Plots
+figure('Name','IS-Lab2: Surface approximation', 'Position', [100 100 1100 750]);
+
+subplot(2,2,1);
+surf(T1, T2, DT); shading interp; hold on;
+plot3(X(1,:), X(2,:), D, 'k.', 'MarkerSize', 10);
+xlabel('x_1'); ylabel('x_2'); zlabel('d');
+title('Desired surface and training points'); view(-35, 30);
+
+subplot(2,2,2);
+surf(T1, T2, YT); shading interp;
+xlabel('x_1'); ylabel('x_2'); zlabel('y');
+title(sprintf('Network output (MLP 2-%d-1)', nH)); view(-35, 30);
+
+subplot(2,2,3);
+surf(T1, T2, DT - YT); shading interp; colorbar;
+xlabel('x_1'); ylabel('x_2'); zlabel('d - y');
+title('Approximation error'); view(-35, 30);
+
+subplot(2,2,4);
+semilogy(mseHist, 'LineWidth', 1.2); grid on;
+xlabel('Iteration'); ylabel('MSE'); title('Training error');

@@ -1,0 +1,50 @@
+clear; clc; close all;
+
+% Training data: 11x11 grid = 121 samples
+[X1, X2] = meshgrid(0:0.1:1, 0:0.1:1);
+x1 = X1(:)'; x2 = X2(:)';
+d = (1 + sin(2*pi*x1) .* cos(2*pi*x2)) / 2;
+
+% Network: 2 inputs, 10 hidden neurons (tanh), 1 output (linear)
+N = 10;
+eta = 0.05;
+w1 = randn(N,2); b1 = randn(N,1);
+w2 = randn(1,N); b2 = randn;
+
+% Backpropagation training
+for epoch = 1:10000
+    for n = 1:length(d)
+        % forward pass
+        x  = [x1(n); x2(n)];
+        v1 = w1*x + b1;
+        y1 = tanh(v1);
+        y  = w2*y1 + b2;
+        e  = d(n) - y;
+
+        % error gradients
+        delta_2 = e;                               % linear output: derivative = 1
+        delta_1 = (1 - y1.^2) .* (w2' * delta_2);  % tanh derivative
+
+        % weight update
+        w2 = w2 + eta * delta_2 * y1';
+        b2 = b2 + eta * delta_2;
+        w1 = w1 + eta * delta_1 * x';
+        b1 = b1 + eta * delta_1;
+    end
+end
+
+% Test
+[XT1, XT2] = meshgrid(0:0.02:1, 0:0.02:1);
+xt = [XT1(:)'; XT2(:)'];
+yt = w2*tanh(w1*xt + b1) + b2;
+YT = reshape(yt, size(XT1));
+DT = (1 + sin(2*pi*XT1) .* cos(2*pi*XT2)) / 2;
+
+figure;
+subplot(1,2,1);
+surf(XT1, XT2, DT); title('True surface');
+xlabel('x1'); ylabel('x2'); zlabel('y');
+subplot(1,2,2);
+surf(XT1, XT2, YT); hold on;
+plot3(x1, x2, d, 'ko', 'MarkerFaceColor', 'k');
+title('MLP output'); xlabel('x1'); ylabel('x2'); zlabel('y');

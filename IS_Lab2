@@ -22,8 +22,8 @@ for epoch = 1:20000
         e  = d(n) - y;
 
         % error gradients
-        delta_2 = e;                               % linear output: derivative = 1
-        delta_1 = (1 - y1.^2) .* (w2' * delta_2);  % tanh derivative
+        delta_2 = e;                              
+        delta_1 = (1 - y1.^2) .* (w2' * delta_2);  
 
         % weight update
         w2 = w2 + eta * delta_2 * y1';
